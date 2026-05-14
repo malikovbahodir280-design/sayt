@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FitTrack — Jismoniy Faollik Kuzatuvi</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #0a0f1a;
+    --bg2: #111827;
+    --bg3: #1a2235;
+    --card: #151f2e;
+    --card2: #1e2d42;
+    --border: rgba(100,160,255,0.12);
+    --border2: rgba(100,160,255,0.22);
+    --accent: #4f9dff;
+    --accent2: #7bc8ff;
+    --green: #22d3a0;
+    --red: #ff5e7a;
+    --orange: #ffaa3b;
+    --purple: #a78bfa;
+    --text: #e8f0fe;
+    --text2: #8ba3c7;
+    --text3: #4a6080;
+    --font: 'Space Grotesk', sans-serif;
+    --mono: 'DM Mono', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* BACKGROUND GRID */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(79,157,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(79,157,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrap { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 0 20px 60px; }
+
+  /* HEADER */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 28px 0 24px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 32px;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--accent), var(--purple));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .logo span { color: var(--accent); }
+  .date-badge {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text2);
+    background: var(--card);
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+  }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--card);
+    border-radius: 12px;
+    padding: 4px;
+    margin-bottom: 28px;
+    border: 1px solid var(--border);
+    width: fit-content;
+  }
+  .tab {
+    padding: 9px 20px;
+    border-radius: 9px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: var(--text2);
+    border: none;
+    background: transparent;
+    font-family: var(--font);
+  }
+  .tab.active {
+    background: var(--accent);
+    color: #fff;
+    box-shadow: 0 4px 16px rgba(79,157,255,0.35);
+  }
+  .tab:not(.active):hover { background: var(--bg3); color: var(--text); }
+
+  /* SECTION */
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* METRIC CARDS */
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+  .metric-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s, transform 0.2s;
+    cursor: pointer;
+  }
+  .metric-card:hover { border-color: var(--border2); transform: translateY(-2px); }
+  .metric-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    border-radius: 16px 16px 0 0;
+  }
+  .metric-card.steps::before { background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+  .metric-card.heart::before { background: linear-gradient(90deg, var(--red), #ff9fb5); }
+  .metric-card.sleep::before { background: linear-gradient(90deg, var(--purple), #c4b5fd); }
+  .metric-card.calories::before { background: linear-gradient(90deg, var(--orange), #ffd17a); }
+  .metric-card.distance::before { background: linear-gradient(90deg, var(--green), #86efcb); }
+  .metric-label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 10px;
+  }
+  .metric-icon {
+    font-size: 18px;
+    position: absolute;
+    top: 18px; right: 18px;
+    opacity: 0.6;
+  }
+  .metric-value {
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1;
+    font-family: var(--mono);
+    letter-spacing: -1px;
+    margin-bottom: 6px;
+  }
+  .metric-card.steps .metric-value { color: var(--accent); }
+  .metric-card.heart .metric-value { color: var(--red); }
+  .metric-card.sleep .metric-value { color: var(--purple); }
+  .metric-card.calories .metric-value { color: var(--orange); }
+  .metric-card.distance .metric-value { color: var(--green); }
+  .metric-sub { font-size: 12px; color: var(--text3); }
+  .metric-sub b { color: var(--text2); font-weight: 500; }
+
+  /* PROGRESS BAR */
+  .progress-wrap { margin-top: 10px; }
+  .progress-bar-bg {
+    height: 4px;
+    background: var(--bg3);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 1s ease;
+  }
+  .steps .progress-bar-fill { background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+  .heart .progress-bar-fill { background: linear-gradient(90deg, var(--red), #ff9fb5); }
+  .sleep .progress-bar-fill { background: linear-gradient(90deg, var(--purple), #c4b5fd); }
+  .calories .progress-bar-fill { background: linear-gradient(90deg, var(--orange), #ffd17a); }
+  .distance .progress-bar-fill { background: linear-gradient(90deg, var(--green), #86efcb); }
+
+  /* CHART SECTION */
+  .chart-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+  @media (max-width: 700px) { .chart-row { grid-template-columns: 1fr; } }
+  .chart-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+  }
+  .chart-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .chart-sub { font-size: 12px; color: var(--text3); margin-bottom: 18px; }
+  .chart-canvas-wrap { position: relative; width: 100%; height: 200px; }
+
+  /* WEEK DAY BARS */
+  .week-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    height: 100px;
+    margin-top: 10px;
+  }
+  .week-bar-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .week-bar-fill {
+    width: 100%;
+    border-radius: 4px 4px 0 0;
+    transition: height 0.7s ease, background 0.2s;
+    min-height: 4px;
+    cursor: pointer;
+    position: relative;
+  }
+  .week-bar-fill:hover { filter: brightness(1.3); }
+  .week-bar-label { font-size: 10px; color: var(--text3); font-family: var(--mono); }
+
+  /* SLEEP CHART */
+  .sleep-bars { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+  .sleep-bar-row { display: flex; align-items: center; gap: 10px; }
+  .sleep-bar-day { font-size: 11px; color: var(--text3); width: 20px; text-align: right; font-family: var(--mono); }
+  .sleep-bar-track { flex: 1; height: 14px; background: var(--bg3); border-radius: 7px; overflow: hidden; }
+  .sleep-bar-inner { height: 100%; border-radius: 7px; transition: width 0.8s ease; }
+  .sleep-bar-val { font-size: 11px; color: var(--text2); width: 28px; font-family: var(--mono); }
+
+  /* HEART RING */
+  .heart-ring-wrap { display: flex; align-items: center; justify-content: center; margin: 10px 0; }
+
+  /* INPUT SECTION */
+  .input-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+  .input-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 22px;
+  }
+  .input-card h3 {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 16px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .input-card h3 span { font-size: 18px; }
+  .form-group { margin-bottom: 14px; }
+  .form-label { font-size: 12px; color: var(--text3); font-weight: 500; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 6px; display: block; }
+  .form-input {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 14px;
+    padding: 9px 13px;
+    border-radius: 9px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .form-input:focus { border-color: var(--accent); }
+  .form-input::placeholder { color: var(--text3); }
+  select.form-input { cursor: pointer; }
+  .btn {
+    width: 100%;
+    padding: 11px;
+    border-radius: 9px;
+    border: none;
+    font-family: var(--font);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 4px;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent2); box-shadow: 0 4px 18px rgba(79,157,255,0.4); }
+  .btn-green { background: var(--green); color: #0a0f1a; }
+  .btn-green:hover { filter: brightness(1.1); box-shadow: 0 4px 18px rgba(34,211,160,0.35); }
+  .btn-purple { background: var(--purple); color: #0a0f1a; }
+  .btn-purple:hover { filter: brightness(1.1); }
+
+  /* GOALS SECTION */
+  .goals-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+  .goal-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+  }
+  .goal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .goal-title { font-size: 14px; font-weight: 600; }
+  .goal-badge {
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-weight: 500;
+    font-family: var(--mono);
+  }
+  .badge-success { background: rgba(34,211,160,0.12); color: var(--green); }
+  .badge-warn { background: rgba(255,170,59,0.12); color: var(--orange); }
+  .badge-danger { background: rgba(255,94,122,0.12); color: var(--red); }
+  .goal-progress-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--text3); margin-bottom: 6px; }
+  .goal-bar-bg { height: 8px; background: var(--bg3); border-radius: 8px; overflow: hidden; }
+  .goal-bar-fill { height: 100%; border-radius: 8px; transition: width 1s ease; }
+  .goal-nums { margin-top: 8px; display: flex; align-items: baseline; gap: 4px; }
+  .goal-current { font-size: 20px; font-weight: 700; font-family: var(--mono); }
+  .goal-target { font-size: 13px; color: var(--text3); font-family: var(--mono); }
+  .goal-edit-row { display: flex; gap: 8px; margin-top: 12px; }
+  .goal-input {
+    flex: 1;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    padding: 7px 10px;
+    border-radius: 7px;
+    outline: none;
+  }
+  .goal-input:focus { border-color: var(--accent); }
+  .btn-sm {
+    padding: 7px 14px;
+    border-radius: 7px;
+    border: none;
+    font-family: var(--font);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    background: var(--accent);
+    color: #fff;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .btn-sm:hover { background: var(--accent2); }
+
+  /* REMINDERS */
+  .reminders-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 22px;
+    margin-bottom: 28px;
+  }
+  .reminders-card h3 { font-size: 15px; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+  .reminder-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+  .reminder-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    background: var(--bg3);
+    border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+  .reminder-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .reminder-text { flex: 1; font-size: 14px; }
+  .reminder-time { font-family: var(--mono); font-size: 12px; color: var(--text3); }
+  .reminder-del { background: none; border: none; cursor: pointer; color: var(--text3); font-size: 16px; padding: 2px 6px; border-radius: 5px; transition: all 0.15s; }
+  .reminder-del:hover { background: rgba(255,94,122,0.15); color: var(--red); }
+  .add-reminder-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .add-reminder-row input, .add-reminder-row select {
+    flex: 1;
+    min-width: 100px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 13px;
+    padding: 8px 12px;
+    border-radius: 9px;
+    outline: none;
+  }
+  .add-reminder-row input:focus, .add-reminder-row select:focus { border-color: var(--accent); }
+
+  /* HISTORY TABLE */
+  .history-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 22px;
+    overflow: auto;
+  }
+  .history-card h3 { font-size: 15px; font-weight: 600; margin-bottom: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; padding: 8px 12px; color: var(--text3); font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; border-bottom: 1px solid var(--border); font-weight: 500; }
+  td { padding: 10px 12px; border-bottom: 1px solid rgba(100,160,255,0.05); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(79,157,255,0.04); }
+  .td-mono { font-family: var(--mono); font-size: 13px; }
+  .quality-badge { font-size: 11px; padding: 3px 9px; border-radius: 12px; font-weight: 500; }
+
+  /* RING SVG */
+  .ring-svg { width: 140px; height: 140px; }
+  .ring-track { fill: none; stroke: var(--bg3); stroke-width: 12; }
+  .ring-fill { fill: none; stroke-width: 12; stroke-linecap: round; transition: stroke-dashoffset 1s ease; }
+  .ring-center-text { font-family: var(--mono); font-weight: 700; font-size: 22px; fill: var(--text); }
+  .ring-center-sub { font-family: var(--font); font-size: 10px; fill: var(--text3); }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 24px; right: 24px;
+    background: var(--green);
+    color: #0a0f1a;
+    padding: 12px 20px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    z-index: 1000;
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all 0.35s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  /* CHART AXIS */
+  .chart-canvas-wrap canvas { width: 100% !important; }
+
+  /* PULSE ANIMATION */
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+  .pulse { animation: pulse 2s ease-in-out infinite; }
+
+  /* SCORE SECTION */
+  .score-row {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 22px;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+  }
+  .score-ring { flex-shrink: 0; }
+  .score-details { flex: 1; min-width: 180px; }
+  .score-title { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+  .score-desc { font-size: 13px; color: var(--text2); line-height: 1.6; }
+  .score-breakdown { display: flex; gap: 16px; margin-top: 14px; flex-wrap: wrap; }
+  .score-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text3); }
+  .score-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">
+      <div class="logo-icon">🏃</div>
+      Fit<span>Track</span>
+    </div>
+    <div class="date-badge" id="currentDate"></div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('dashboard')">📊 Dashboard</button>
+    <button class="tab" onclick="showTab('kiritish')">➕ Ma'lumot kiritish</button>
+    <button class="tab" onclick="showTab('maqsad')">🎯 Maqsadlar</button>
+    <button class="tab" onclick="showTab('eslatma')">🔔 Eslatmalar</button>
+    <button class="tab" onclick="showTab('tarix')">📋 Tarix</button>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="section active" id="tab-dashboard">
+    <div class="score-row">
+      <div class="score-ring">
+        <svg class="ring-svg" viewBox="0 0 140 140">
+          <circle class="ring-track" cx="70" cy="70" r="55"/>
+          <circle class="ring-fill" cx="70" cy="70" r="55" id="scoreRing"
+            stroke="url(#scoreGrad)" stroke-dasharray="345.6" stroke-dashoffset="345.6"
+            transform="rotate(-90 70 70)"/>
+          <defs>
+            <linearGradient id="scoreGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#4f9dff"/>
+              <stop offset="100%" stop-color="#a78bfa"/>
+            </linearGradient>
+          </defs>
+          <text class="ring-center-text" x="70" y="66" text-anchor="middle" id="scoreTxt">--</text>
+          <text class="ring-center-sub" x="70" y="80" text-anchor="middle">BALL</text>
+        </svg>
+      </div>
+      <div class="score-details">
+        <div class="score-title" id="scoreMsj">Ma'lumot yuklanmoqda...</div>
+        <div class="score-desc" id="scoreDesc">Bugungi faollik ko'rsatkichlaringiz hisoblanmoqda.</div>
+        <div class="score-breakdown">
+          <div class="score-item"><span class="score-dot" style="background:var(--accent)"></span>Qadam: <b id="sb-steps" style="color:var(--accent);font-family:var(--mono)">—</b></div>
+          <div class="score-item"><span class="score-dot" style="background:var(--red)"></span>Yurak: <b id="sb-hr" style="color:var(--red);font-family:var(--mono)">—</b></div>
+          <div class="score-item"><span class="score-dot" style="background:var(--purple)"></span>Uyqu: <b id="sb-sleep" style="color:var(--purple);font-family:var(--mono)">—</b></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-card steps">
+        <div class="metric-label">Bugungi qadamlar</div>
+        <div class="metric-icon">👟</div>
+        <div class="metric-value" id="m-steps">—</div>
+        <div class="metric-sub">Maqsad: <b id="m-steps-goal">10,000</b></div>
+        <div class="progress-wrap">
+          <div class="progress-bar-bg"><div class="progress-bar-fill" id="p-steps" style="width:0%"></div></div>
+        </div>
+      </div>
+      <div class="metric-card heart">
+        <div class="metric-label">Yurak urishi</div>
+        <div class="metric-icon pulse">❤️</div>
+        <div class="metric-value" id="m-heart">—</div>
+        <div class="metric-sub">Holat: <b id="m-heart-status">—</b></div>
+        <div class="progress-wrap">
+          <div class="progress-bar-bg"><div class="progress-bar-fill" id="p-heart" style="width:0%"></div></div>
+        </div>
+      </div>
+      <div class="metric-card sleep">
+        <div class="metric-label">Uyqu sifati</div>
+        <div class="metric-icon">🌙</div>
+        <div class="metric-value" id="m-sleep">—</div>
+        <div class="metric-sub">Sifat: <b id="m-sleep-quality">—</b></div>
+        <div class="progress-wrap">
+          <div class="progress-bar-bg"><div class="progress-bar-fill" id="p-sleep" style="width:0%"></div></div>
+        </div>
+      </div>
+      <div class="metric-card calories">
+        <div class="metric-label">Kaloriya</div>
+        <div class="metric-icon">🔥</div>
+        <div class="metric-value" id="m-cal">—</div>
+        <div class="metric-sub">Maqsad: <b id="m-cal-goal">500</b> kcal</div>
+        <div class="progress-wrap">
+          <div class="progress-bar-bg"><div class="progress-bar-fill" id="p-cal" style="width:0%"></div></div>
+        </div>
+      </div>
+      <div class="metric-card distance">
+        <div class="metric-label">Masofa</div>
+        <div class="metric-icon">📍</div>
+        <div class="metric-value" id="m-dist">—</div>
+        <div class="metric-sub">Maqsad: <b id="m-dist-goal">8</b> km</div>
+        <div class="progress-wrap">
+          <div class="progress-bar-bg"><div class="progress-bar-fill" id="p-dist" style="width:0%"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chart-row">
+      <div class="chart-card">
+        <div class="chart-title">Haftalik qadamlar</div>
+        <div class="chart-sub">So'nggi 7 kun davomida</div>
+        <div class="chart-canvas-wrap">
+          <canvas id="stepsChart" role="img" aria-label="Haftalik qadamlar grafigi">Qadamlar tarixi yuklanmoqda.</canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Yurak urishi</div>
+        <div class="chart-sub">Bugun bo'yicha</div>
+        <div class="chart-canvas-wrap" style="height:180px;">
+          <canvas id="heartChart" role="img" aria-label="Yurak urishi grafigi">Yurak urishi ma'lumotlari.</canvas>
+        </div>
+        <div style="margin-top:10px;">
+          <div class="sleep-bars" id="heartZones">
+            <div class="sleep-bar-row">
+              <div class="sleep-bar-day" style="width:60px;color:var(--text2)">Dam olish</div>
+              <div class="sleep-bar-track"><div class="sleep-bar-inner" style="background:var(--green);width:0%" id="hz1"></div></div>
+              <div class="sleep-bar-val" id="hz1v">—</div>
+            </div>
+            <div class="sleep-bar-row">
+              <div class="sleep-bar-day" style="width:60px;color:var(--text2)">Yengil</div>
+              <div class="sleep-bar-track"><div class="sleep-bar-inner" style="background:var(--accent);width:0%" id="hz2"></div></div>
+              <div class="sleep-bar-val" id="hz2v">—</div>
+            </div>
+            <div class="sleep-bar-row">
+              <div class="sleep-bar-day" style="width:60px;color:var(--text2)">O'rtacha</div>
+              <div class="sleep-bar-track"><div class="sleep-bar-inner" style="background:var(--orange);width:0%" id="hz3"></div></div>
+              <div class="sleep-bar-val" id="hz3v">—</div>
+            </div>
+            <div class="sleep-bar-row">
+              <div class="sleep-bar-day" style="width:60px;color:var(--text2)">Intensiv</div>
+              <div class="sleep-bar-track"><div class="sleep-bar-inner" style="background:var(--red);width:0%" id="hz4"></div></div>
+              <div class="sleep-bar-val" id="hz4v">—</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chart-row" style="grid-template-columns:1fr 1fr;">
+      <div class="chart-card">
+        <div class="chart-title">Uyqu tahlili</div>
+        <div class="chart-sub">So'nggi hafta</div>
+        <div class="sleep-bars" id="sleepBars" style="margin-top:12px;"></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Haftalik kaloriya</div>
+        <div class="chart-sub">Yoqilgan kaloriya</div>
+        <div class="chart-canvas-wrap" style="height:220px;">
+          <canvas id="calChart" role="img" aria-label="Haftalik kaloriya grafigi">Kaloriya ma'lumotlari.</canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- KIRITISH -->
+  <div class="section" id="tab-kiritish">
+    <div class="input-grid">
+      <div class="input-card">
+        <h3><span>👟</span> Qadamlar & Masofa</h3>
+        <div class="form-group">
+          <label class="form-label">Sana</label>
+          <input type="date" class="form-input" id="in-date">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Qadamlar soni</label>
+          <input type="number" class="form-input" id="in-steps" placeholder="Masalan: 8500" min="0" max="100000">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Masofa (km)</label>
+          <input type="number" class="form-input" id="in-dist" placeholder="Masalan: 6.2" min="0" step="0.1">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Kaloriya (kcal)</label>
+          <input type="number" class="form-input" id="in-cal" placeholder="Masalan: 350" min="0">
+        </div>
+        <button class="btn btn-primary" onclick="saveActivity()">💾 Saqlash</button>
+      </div>
+
+      <div class="input-card">
+        <h3><span>❤️</span> Yurak urishi</h3>
+        <div class="form-group">
+          <label class="form-label">Sana</label>
+          <input type="date" class="form-input" id="hr-date">
+        </div>
+        <div class="form-group">
+          <label class="form-label">O'rtacha yurak urishi (BPM)</label>
+          <input type="number" class="form-input" id="in-heart" placeholder="Masalan: 72" min="30" max="250">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Minimal (dam olish)</label>
+          <input type="number" class="form-input" id="in-hr-min" placeholder="Masalan: 58" min="30" max="200">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Maksimal (mashq vaqtida)</label>
+          <input type="number" class="form-input" id="in-hr-max" placeholder="Masalan: 145" min="50" max="250">
+        </div>
+        <button class="btn btn-green" onclick="saveHeart()">💾 Saqlash</button>
+      </div>
+
+      <div class="input-card">
+        <h3><span>🌙</span> Uyqu</h3>
+        <div class="form-group">
+          <label class="form-label">Sana</label>
+          <input type="date" class="form-input" id="sl-date">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Uyqu davomiyligi (soat)</label>
+          <input type="number" class="form-input" id="in-sleep" placeholder="Masalan: 7.5" min="0" max="24" step="0.5">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Uyqu sifati</label>
+          <select class="form-input" id="in-sleep-q">
+            <option value="">— tanlang —</option>
+            <option value="A'lo">A'lo ⭐⭐⭐⭐⭐</option>
+            <option value="Yaxshi">Yaxshi ⭐⭐⭐⭐</option>
+            <option value="O'rtacha">O'rtacha ⭐⭐⭐</option>
+            <option value="Yomon">Yomon ⭐⭐</option>
+            <option value="Juda yomon">Juda yomon ⭐</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Uyqu vaqti</label>
+          <input type="time" class="form-input" id="in-sleep-time" value="22:30">
+        </div>
+        <button class="btn btn-purple" onclick="saveSleep()">💾 Saqlash</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAQSADLAR -->
+  <div class="section" id="tab-maqsad">
+    <div class="goals-grid" id="goalsGrid"></div>
+  </div>
+
+  <!-- ESLATMALAR -->
+  <div class="section" id="tab-eslatma">
+    <div class="reminders-card">
+      <h3>🔔 Eslatmalar</h3>
+      <div class="reminder-list" id="reminderList"></div>
+      <div class="add-reminder-row">
+        <input type="text" id="rem-text" placeholder="Eslatma matni..." style="flex:2;">
+        <input type="time" id="rem-time" value="08:00">
+        <select id="rem-color">
+          <option value="#4f9dff">🔵 Ko'k</option>
+          <option value="#22d3a0">🟢 Yashil</option>
+          <option value="#ffaa3b">🟡 Sariq</option>
+          <option value="#ff5e7a">🔴 Qizil</option>
+          <option value="#a78bfa">🟣 Binafsha</option>
+        </select>
+        <button class="btn-sm" onclick="addReminder()">+ Qo'shish</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TARIX -->
+  <div class="section" id="tab-tarix">
+    <div class="history-card">
+      <h3>📋 Faollik tarixi</h3>
+      <div style="overflow:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Sana</th>
+              <th>Qadamlar</th>
+              <th>Masofa</th>
+              <th>Kaloriya</th>
+              <th>Yurak urishi</th>
+              <th>Uyqu</th>
+              <th>Sifat</th>
+            </tr>
+          </thead>
+          <tbody id="historyTbody">
+            <tr><td colspan="7" style="text-align:center;color:var(--text3);padding:30px;">Ma'lumot yo'q</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DAYS = ['Yak','Du','Se','Chor','Pay','Ju','Sha'];
+const MONTHS = ['Yanvar','Fevral','Mart','Aprel','May','Iyun','Iyul','Avgust','Sentabr','Oktabr','Noyabr','Dekabr'];
+
+// ---- STATE ----
+let state = {
+  records: [],
+  goals: {
+    steps: { target: 10000, label: 'Kunlik qadamlar', color: '#4f9dff', icon: '👟', unit: 'qadam' },
+    calories: { target: 500, label: 'Kaloriya yoqish', color: '#ffaa3b', icon: '🔥', unit: 'kcal' },
+    sleep: { target: 8, label: 'Uyqu davomiyligi', color: '#a78bfa', icon: '🌙', unit: 'soat' },
+    distance: { target: 8, label: 'Kunlik masofa', color: '#22d3a0', icon: '📍', unit: 'km' }
+  },
+  reminders: [
+    { id: 1, text: 'Ertalabki yugurish', time: '06:30', color: '#22d3a0' },
+    { id: 2, text: 'Suv iching (2L)', time: '10:00', color: '#4f9dff' },
+    { id: 3, text: 'Tushki yurish', time: '13:00', color: '#ffaa3b' },
+    { id: 4, text: 'Kechki mashq', time: '18:00', color: '#ff5e7a' }
+  ]
+};
+
+// ---- LOAD / SAVE ----
+function load() {
+  try {
+    const s = localStorage.getItem('fittrack_v2');
+    if (s) state = { ...state, ...JSON.parse(s) };
+  } catch(e) {}
+}
+function save() {
+  localStorage.setItem('fittrack_v2', JSON.stringify(state));
+}
+
+// ---- DATE HELPERS ----
+function todayStr() {
+  const d = new Date();
+  return d.toISOString().slice(0,10);
+}
+function fmtDate(str) {
+  const d = new Date(str + 'T00:00:00');
+  return `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+}
+function getLast7Days() {
+  const days = [];
+  for (let i=6; i>=0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate()-i);
+    days.push(d.toISOString().slice(0,10));
+  }
+  return days;
+}
+function getRecordFor(date) {
+  return state.records.find(r => r.date === date) || null;
+}
+function getTodayRecord() {
+  return getRecordFor(todayStr());
+}
+
+// ---- GENERATE DEMO DATA ----
+function generateDemo() {
+  if (state.records.length > 0) return;
+  const qualities = ["A'lo","Yaxshi","Yaxshi","O'rtacha","Yaxshi","A'lo","O'rtacha"];
+  for (let i=6; i>=0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate()-i);
+    const ds = d.toISOString().slice(0,10);
+    state.records.push({
+      date: ds,
+      steps: 5000 + Math.floor(Math.random()*7000),
+      dist: parseFloat((3 + Math.random()*7).toFixed(1)),
+      cal: 200 + Math.floor(Math.random()*400),
+      heart: 65 + Math.floor(Math.random()*30),
+      heartMin: 55 + Math.floor(Math.random()*15),
+      heartMax: 120 + Math.floor(Math.random()*60),
+      sleep: parseFloat((5.5 + Math.random()*3).toFixed(1)),
+      sleepQ: qualities[i]
+    });
+  }
+  save();
+}
+
+// ---- CHARTS ----
+let stepsChart, heartChart, calChart;
+
+function initCharts() {
+  const last7 = getLast7Days();
+  const stepsData = last7.map(d => { const r = getRecordFor(d); return r ? r.steps : 0; });
+  const calData = last7.map(d => { const r = getRecordFor(d); return r ? r.cal : 0; });
+  const hrData = last7.map(d => { const r = getRecordFor(d); return r ? r.heart : 0; });
+  const labels = last7.map(d => { const dt = new Date(d+'T00:00:00'); return DAYS[dt.getDay()]; });
+
+  if (stepsChart) stepsChart.destroy();
+  stepsChart = new Chart(document.getElementById('stepsChart'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Qadamlar',
+        data: stepsData,
+        backgroundColor: stepsData.map((v,i) => i===6 ? '#4f9dff' : 'rgba(79,157,255,0.35)'),
+        borderRadius: 6,
+        borderSkipped: false
+      }, {
+        label: 'Maqsad',
+        data: Array(7).fill(state.goals.steps.target),
+        type: 'line',
+        borderColor: 'rgba(167,139,250,0.5)',
+        borderDash: [4,4],
+        borderWidth: 1.5,
+        pointRadius: 0,
+        fill: false,
+        tension: 0
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: '#4a6080', font: { family: 'DM Mono', size: 11 } }, grid: { display: false }, border: { display: false } },
+        y: { ticks: { color: '#4a6080', font: { family: 'DM Mono', size: 10 } }, grid: { color: 'rgba(100,160,255,0.05)' }, border: { display: false } }
+      }
+    }
+  });
+
+  if (heartChart) heartChart.destroy();
+  const todayR = getTodayRecord();
+  const hrPoints = todayR ? [todayR.heartMin, todayR.heartMin+8, todayR.heart-10, todayR.heart, todayR.heart+5, todayR.heartMax-10, todayR.heartMax, todayR.heartMax-5, todayR.heart, todayR.heart-8, todayR.heartMin+5, todayR.heartMin] : Array(12).fill(0);
+  const hrHours = ['06:00','08:00','10:00','12:00','13:00','15:00','17:00','18:00','19:00','20:00','22:00','23:00'];
+  heartChart = new Chart(document.getElementById('heartChart'), {
+    type: 'line',
+    data: {
+      labels: hrHours,
+      datasets: [{
+        label: 'BPM',
+        data: hrPoints,
+        borderColor: '#ff5e7a',
+        backgroundColor: 'rgba(255,94,122,0.07)',
+        fill: true,
+        tension: 0.4,
+        borderWidth: 2,
+        pointRadius: 0,
+        pointHoverRadius: 4
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: '#4a6080', font: { family: 'DM Mono', size: 9 }, maxRotation: 0 }, grid: { display: false }, border: { display: false } },
+        y: { ticks: { color: '#4a6080', font: { family: 'DM Mono', size: 10 } }, grid: { color: 'rgba(100,160,255,0.05)' }, border: { display: false }, min: 40 }
+      }
+    }
+  });
+
+  if (calChart) calChart.destroy();
+  calChart = new Chart(document.getElementById('calChart'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Kaloriya',
+        data: calData,
+        backgroundColor: calData.map((v,i) => i===6 ? '#ffaa3b' : 'rgba(255,170,59,0.35)'),
+        borderRadius: 6,
+        borderSkipped: false
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: '#4a6080', font: { family: 'DM Mono', size: 11 } }, grid: { display: false }, border: { display: false } },
+        y: { ticks: { color: '#4a6080', font: { family: 'DM Mono', size: 10 } }, grid: { color: 'rgba(100,160,255,0.05)' }, border: { display: false } }
+      }
+    }
+  });
+}
+
+// ---- SLEEP BARS ----
+function renderSleepBars() {
+  const last7 = getLast7Days();
+  const maxSleep = 10;
+  const html = last7.map(d => {
+    const r = getRecordFor(d);
+    const dt = new Date(d+'T00:00:00');
+    const h = r ? r.sleep : 0;
+    const pct = Math.min(100, (h/maxSleep)*100);
+    const color = h >= 7 ? '#22d3a0' : h >= 5 ? '#ffaa3b' : '#ff5e7a';
+    return `<div class="sleep-bar-row">
+      <div class="sleep-bar-day">${DAYS[dt.getDay()]}</div>
+      <div class="sleep-bar-track"><div class="sleep-bar-inner" style="background:${color};width:${pct}%"></div></div>
+      <div class="sleep-bar-val">${h > 0 ? h+'s' : '—'}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('sleepBars').innerHTML = html;
+}
+
+// ---- DASHBOARD METRICS ----
+function renderDashboard() {
+  const today = todayStr();
+  const r = getTodayRecord();
+  const g = state.goals;
+
+  // Steps
+  const steps = r ? r.steps : 0;
+  document.getElementById('m-steps').textContent = steps ? steps.toLocaleString() : '—';
+  document.getElementById('m-steps-goal').textContent = g.steps.target.toLocaleString();
+  document.getElementById('p-steps').style.width = Math.min(100, (steps/g.steps.target)*100)+'%';
+
+  // Heart
+  const hr = r ? r.heart : 0;
+  document.getElementById('m-heart').textContent = hr ? hr+' BPM' : '—';
+  const hrStatus = hr < 60 ? 'Bradikardiya' : hr <= 100 ? 'Normal' : hr <= 140 ? 'Yuqori' : 'Juda yuqori';
+  document.getElementById('m-heart-status').textContent = hr ? hrStatus : '—';
+  document.getElementById('p-heart').style.width = hr ? Math.min(100, (hr/200)*100)+'%' : '0%';
+
+  // Sleep
+  const sl = r ? r.sleep : 0;
+  const slq = r ? r.sleepQ : '—';
+  document.getElementById('m-sleep').textContent = sl ? sl+' soat' : '—';
+  document.getElementById('m-sleep-quality').textContent = slq || '—';
+  document.getElementById('p-sleep').style.width = sl ? Math.min(100, (sl/g.sleep.target)*100)+'%' : '0%';
+
+  // Calories
+  const cal = r ? r.cal : 0;
+  document.getElementById('m-cal').textContent = cal ? cal+' kcal' : '—';
+  document.getElementById('m-cal-goal').textContent = g.calories.target;
+  document.getElementById('p-cal').style.width = cal ? Math.min(100, (cal/g.calories.target)*100)+'%' : '0%';
+
+  // Distance
+  const dist = r ? r.dist : 0;
+  document.getElementById('m-dist').textContent = dist ? dist+' km' : '—';
+  document.getElementById('m-dist-goal').textContent = g.distance.target;
+  document.getElementById('p-dist').style.width = dist ? Math.min(100, (dist/g.distance.target)*100)+'%' : '0%';
+
+  // Heart zones
+  if (r && r.heartMax) {
+    const range = r.heartMax - (r.heartMin || 60);
+    document.getElementById('hz1').style.width = '35%'; document.getElementById('hz1v').textContent = (r.heartMin||60)+'';
+    document.getElementById('hz2').style.width = '25%'; document.getElementById('hz2v').textContent = Math.round(r.heartMin + range*0.3)+'';
+    document.getElementById('hz3').style.width = '25%'; document.getElementById('hz3v').textContent = Math.round(r.heartMin + range*0.6)+'';
+    document.getElementById('hz4').style.width = '15%'; document.getElementById('hz4v').textContent = r.heartMax+'';
+  }
+
+  // Score
+  let score = 0;
+  if (steps) score += Math.min(25, Math.round((steps/g.steps.target)*25));
+  if (hr) score += Math.min(25, hr >= 60 && hr <= 100 ? 25 : 15);
+  if (sl) score += Math.min(25, Math.round((sl/g.sleep.target)*25));
+  if (cal) score += Math.min(25, Math.round((cal/g.calories.target)*25));
+  const circ = 345.6;
+  const offset = circ - (score/100)*circ;
+  setTimeout(() => { document.getElementById('scoreRing').style.strokeDashoffset = offset; }, 200);
+  document.getElementById('scoreTxt').textContent = score;
+  const msgs = ['Boshlang!','Yaxshi davom eting!','Zo\'r ketayapti!','Ajoyib!','Mukammal!'];
+  const descs = ['Bugun ma\'lumot kiritilmagan. Mashqlarni boshlang!','Faollik kuzatilmoqda. Davom eting!','Bugungi ko\'rsatkichlar yaxshi!','Deyarli barcha maqsadlarga etdingiz!','Barcha maqsadlarga erishildi!'];
+  const idx = Math.floor(score/25);
+  document.getElementById('scoreMsj').textContent = msgs[Math.min(4,idx)];
+  document.getElementById('scoreDesc').textContent = descs[Math.min(4,idx)];
+  document.getElementById('sb-steps').textContent = steps ? steps.toLocaleString() : '—';
+  document.getElementById('sb-hr').textContent = hr ? hr+' BPM' : '—';
+  document.getElementById('sb-sleep').textContent = sl ? sl+'s' : '—';
+}
+
+// ---- GOALS RENDER ----
+function renderGoals() {
+  const r = getTodayRecord();
+  const current = {
+    steps: r ? r.steps : 0,
+    calories: r ? r.cal : 0,
+    sleep: r ? r.sleep : 0,
+    distance: r ? r.dist : 0
+  };
+  const html = Object.entries(state.goals).map(([key, g]) => {
+    const cur = current[key] || 0;
+    const pct = Math.min(100, Math.round((cur/g.target)*100));
+    const status = pct >= 100 ? ['A\'lo','badge-success'] : pct >= 60 ? ['Yaxshi','badge-warn'] : ['Ishlang!','badge-danger'];
+    const barColor = pct >= 100 ? '#22d3a0' : pct >= 60 ? '#ffaa3b' : '#ff5e7a';
+    return `<div class="goal-card">
+      <div class="goal-header">
+        <div class="goal-title">${g.icon} ${g.label}</div>
+        <div class="goal-badge ${status[1]}">${status[0]}</div>
+      </div>
+      <div class="goal-progress-label">
+        <span>Bugun</span><span>${pct}%</span>
+      </div>
+      <div class="goal-bar-bg">
+        <div class="goal-bar-fill" style="width:${pct}%;background:${barColor}"></div>
+      </div>
+      <div class="goal-nums">
+        <span class="goal-current" style="color:${g.color}">${cur.toLocaleString()}</span>
+        <span class="goal-target">/ ${g.target.toLocaleString()} ${g.unit}</span>
+      </div>
+      <div class="goal-edit-row">
+        <input class="goal-input" type="number" id="gi-${key}" value="${g.target}" placeholder="Yangi maqsad">
+        <button class="btn-sm" onclick="updateGoal('${key}')">Yangilash</button>
+      </div>
+    </div>`;
+  }).join('');
+  document.getElementById('goalsGrid').innerHTML = html;
+}
+
+function updateGoal(key) {
+  const val = parseFloat(document.getElementById('gi-'+key).value);
+  if (!val || val <= 0) { showToast('Noto\'g\'ri qiymat!', '#ff5e7a'); return; }
+  state.goals[key].target = val;
+  save();
+  renderGoals();
+  renderDashboard();
+  showToast('Maqsad yangilandi ✓');
+}
+
+// ---- REMINDERS ----
+function renderReminders() {
+  const html = state.reminders.map(rem => `
+    <div class="reminder-item">
+      <div class="reminder-dot" style="background:${rem.color}"></div>
+      <div class="reminder-text">${rem.text}</div>
+      <div class="reminder-time">${rem.time}</div>
+      <button class="reminder-del" onclick="deleteReminder(${rem.id})">✕</button>
+    </div>`).join('');
+  document.getElementById('reminderList').innerHTML = html || '<div style="color:var(--text3);font-size:13px;padding:12px 0;">Eslatmalar yo\'q</div>';
+}
+
+function addReminder() {
+  const text = document.getElementById('rem-text').value.trim();
+  const time = document.getElementById('rem-time').value;
+  const color = document.getElementById('rem-color').value;
+  if (!text) { showToast('Matn kiriting!', '#ff5e7a'); return; }
+  state.reminders.push({ id: Date.now(), text, time, color });
+  document.getElementById('rem-text').value = '';
+  save();
+  renderReminders();
+  showToast('Eslatma qo\'shildi ✓');
+}
+
+function deleteReminder(id) {
+  state.reminders = state.reminders.filter(r => r.id !== id);
+  save();
+  renderReminders();
+}
+
+// ---- HISTORY ----
+function renderHistory() {
+  const sorted = [...state.records].sort((a,b) => b.date.localeCompare(a.date));
+  if (!sorted.length) {
+    document.getElementById('historyTbody').innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text3);padding:30px;">Ma\'lumot yo\'q</td></tr>';
+    return;
+  }
+  const qColors = {"A'lo":'badge-success',"Yaxshi":'badge-success',"O'rtacha":'badge-warn',"Yomon":'badge-danger',"Juda yomon":'badge-danger'};
+  const rows = sorted.map(r => `<tr>
+    <td class="td-mono">${fmtDate(r.date)}</td>
+    <td class="td-mono" style="color:var(--accent)">${r.steps ? r.steps.toLocaleString() : '—'}</td>
+    <td class="td-mono" style="color:var(--green)">${r.dist ? r.dist+' km' : '—'}</td>
+    <td class="td-mono" style="color:var(--orange)">${r.cal ? r.cal+' kcal' : '—'}</td>
+    <td class="td-mono" style="color:var(--red)">${r.heart ? r.heart+' BPM' : '—'}</td>
+    <td class="td-mono" style="color:var(--purple)">${r.sleep ? r.sleep+' s' : '—'}</td>
+    <td><span class="quality-badge ${qColors[r.sleepQ]||''}">${r.sleepQ||'—'}</span></td>
+  </tr>`).join('');
+  document.getElementById('historyTbody').innerHTML = rows;
+}
+
+// ---- SAVE ACTIONS ----
+function saveActivity() {
+  const date = document.getElementById('in-date').value || todayStr();
+  const steps = parseInt(document.getElementById('in-steps').value);
+  const dist = parseFloat(document.getElementById('in-dist').value);
+  const cal = parseInt(document.getElementById('in-cal').value);
+  if (!steps && !dist && !cal) { showToast('Kamida bitta maydon to\'ldiring!', '#ff5e7a'); return; }
+  let rec = getRecordFor(date);
+  if (!rec) { rec = { date }; state.records.push(rec); }
+  if (steps) rec.steps = steps;
+  if (dist) rec.dist = dist;
+  if (cal) rec.cal = cal;
+  save();
+  document.getElementById('in-steps').value = '';
+  document.getElementById('in-dist').value = '';
+  document.getElementById('in-cal').value = '';
+  refreshAll();
+  showToast('Faollik saqlandi ✓');
+}
+
+function saveHeart() {
+  const date = document.getElementById('hr-date').value || todayStr();
+  const heart = parseInt(document.getElementById('in-heart').value);
+  const heartMin = parseInt(document.getElementById('in-hr-min').value);
+  const heartMax = parseInt(document.getElementById('in-hr-max').value);
+  if (!heart) { showToast('Yurak urishi kiriting!', '#ff5e7a'); return; }
+  let rec = getRecordFor(date);
+  if (!rec) { rec = { date }; state.records.push(rec); }
+  rec.heart = heart;
+  if (heartMin) rec.heartMin = heartMin;
+  if (heartMax) rec.heartMax = heartMax;
+  save();
+  document.getElementById('in-heart').value = '';
+  document.getElementById('in-hr-min').value = '';
+  document.getElementById('in-hr-max').value = '';
+  refreshAll();
+  showToast('Yurak urishi saqlandi ✓', '#ff5e7a');
+}
+
+function saveSleep() {
+  const date = document.getElementById('sl-date').value || todayStr();
+  const sleep = parseFloat(document.getElementById('in-sleep').value);
+  const sleepQ = document.getElementById('in-sleep-q').value;
+  if (!sleep) { showToast('Uyqu vaqtini kiriting!', '#ff5e7a'); return; }
+  let rec = getRecordFor(date);
+  if (!rec) { rec = { date }; state.records.push(rec); }
+  rec.sleep = sleep;
+  if (sleepQ) rec.sleepQ = sleepQ;
+  save();
+  document.getElementById('in-sleep').value = '';
+  document.getElementById('in-sleep-q').value = '';
+  refreshAll();
+  showToast('Uyqu saqlandi ✓', '#a78bfa');
+}
+
+// ---- TOAST ----
+function showToast(msg, bg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.background = bg || '#22d3a0';
+  t.style.color = bg ? '#fff' : '#0a0f1a';
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+// ---- TABS ----
+function showTab(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  event.target.classList.add('active');
+  if (id === 'dashboard') { initCharts(); renderSleepBars(); }
+  if (id === 'maqsad') renderGoals();
+  if (id === 'eslatma') renderReminders();
+  if (id === 'tarix') renderHistory();
+}
+
+// ---- REFRESH ALL ----
+function refreshAll() {
+  renderDashboard();
+  renderHistory();
+  renderGoals();
+  renderSleepBars();
+  initCharts();
+}
+
+// ---- DATE INPUTS DEFAULT ----
+function setDateDefaults() {
+  const t = todayStr();
+  ['in-date','hr-date','sl-date'].forEach(id => { document.getElementById(id).value = t; });
+}
+
+// ---- HEADER DATE ----
+function setHeaderDate() {
+  const d = new Date();
+  document.getElementById('currentDate').textContent = `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+// ---- INIT ----
+load();
+generateDemo();
+setHeaderDate();
+setDateDefaults();
+renderDashboard();
+renderSleepBars();
+renderHistory();
+renderGoals();
+renderReminders();
+setTimeout(() => initCharts(), 100);
+</script>
+</body>
+</html>
